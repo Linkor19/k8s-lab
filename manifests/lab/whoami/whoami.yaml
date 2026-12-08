@@ -14,7 +14,7 @@ metadata:
   name: whoami
   namespace: demo
 spec:
-  replicas: 2                       # кількість копій
+  replicas: 5                       # кількість копій
   selector:
     matchLabels: {app: whoami}
   template:                         # шаблон однієї копії (пода)
