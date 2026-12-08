@@ -1,54 +1,53 @@
-# Шаг 2–3: простой веб-сервис whoami.
-# На каждый запрос он отвечает, какая копия (под) и с каким IP ответила.
-# Применить: kubectl apply -f whoami.yaml
+# Простий вебсервіс whoami.
+# На кожен запит відповідає, яка копія (под) і з якою IP-адресою відповіла.
 ---
-# Namespace — "папка" внутри кластера (у вас: prod-analytic-honey и т. п.)
+# Namespace - "папка" всередині кластера
 apiVersion: v1
 kind: Namespace
 metadata:
   name: demo
 ---
-# Deployment — описание программы: что запускать и сколько копий
+# Deployment - опис програми: що запускати і скільки копій
 apiVersion: apps/v1
 kind: Deployment
 metadata:
   name: whoami
   namespace: demo
 spec:
-  replicas: 5                       # число копий
+  replicas: 5                       # кількість копій
   selector:
     matchLabels: {app: whoami}
-  template:                         # шаблон одной копии (пода)
+  template:                         # шаблон однієї копії (пода)
     metadata:
-      labels: {app: whoami}         # метка, по которой Service найдёт копии
+      labels: {app: whoami}         # мітка, за якою Service знайде копії
     spec:
-      # ТОЛЬКО ДЛЯ ДЕМО: через 20 с (по умолчанию 300 с) после пропажи ноды
-      # переносить копии на другую ноду.
+      # ЛИШЕ ДЛЯ ДЕМО: через 20 с (за замовчуванням 300 с) після зникнення сервера
+      # переносити копії на інший сервер.
       tolerations:
         - {key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute, tolerationSeconds: 20}
         - {key: node.kubernetes.io/not-ready,   operator: Exists, effect: NoExecute, tolerationSeconds: 20}
       containers:
         - name: whoami
-          image: traefik/whoami:v1.10   # образ и тег (версия)
+          image: traefik/whoami:v1.10   # образ і тег (версія)
           ports:
             - containerPort: 80
           resources:
-            requests: {cpu: 10m, memory: 16Mi}   # бронь места на ноде
-            limits:   {memory: 64Mi}             # больше нельзя
-          readinessProbe:           # проверка здоровья: пока не отвечает — трафик не шлём
+            requests: {cpu: 10m, memory: 16Mi}   # скільки ресурсів бронювати на сервері
+            limits:   {memory: 64Mi}             # більше брати не можна
+          readinessProbe:           # перевірка здоров'я: поки не відповідає, запити не надсилаємо
             httpGet: {path: /, port: 80}
             periodSeconds: 5
 ---
-# Service — постоянный адрес для всех копий сразу и раздача запросов между ними
+# Service - постійна адреса для всіх копій і розподіл запитів між ними
 apiVersion: v1
 kind: Service
 metadata:
   name: whoami
   namespace: demo
 spec:
-  type: NodePort                    # открыть наружу через порт ноды
-  selector: {app: whoami}           # слать запросы подам с этой меткой
+  type: NodePort                    # відкрити назовні через порт сервера
+  selector: {app: whoami}           # надсилати запити подам з цією міткою
   ports:
     - port: 80
       targetPort: 80
-      nodePort: 30080               # kind пробрасывает его на http://localhost:8080
+      nodePort: 30080               # kind прокидає його на http://127.0.0.1:8080

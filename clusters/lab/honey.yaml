@@ -1,5 +1,5 @@
-# Инструкция для Flux: "применяй папку manifests/lab/honey".
-# Метку и taint на ноде lab-worker ставят руками — как у нас "вне git".
+# Інструкція для Flux: "застосовуй папку manifests/lab/honey".
+# Мітку і табличку на сервері lab-worker ставлять вручну, поза git.
 apiVersion: kustomize.toolkit.fluxcd.io/v1
 kind: Kustomization
 metadata:
@@ -8,11 +8,11 @@ metadata:
 spec:
   interval: 1m
   path: ./manifests/lab/honey
-  prune: false                 # как у приложений в проде: удаление из git ничего не сносит
+  prune: false                 # видалення файлу з git нічого не зносить у кластері
   wait: true
   timeout: 2m
-  dependsOn:                   # применять только после того, как whoami готов
-    - name: whoami             # (в проде так приложение ждёт миграцию)
+  dependsOn:                   # застосовувати тільки після того, як whoami готовий
+    - name: whoami             # (так програма чекає на міграцію бази)
   sourceRef:
     kind: GitRepository
     name: k8s-lab

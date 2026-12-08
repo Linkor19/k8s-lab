@@ -1,19 +1,19 @@
 # k8s-lab
 
-Учебный GitOps-репозиторий для локального кластера kind + Flux.
+Навчальний GitOps-репозиторій для локального кластера kind + Flux.
 
 ```
-clusters/lab/      ← инструкции для Flux: какую папку применять и как (interval, prune, wait, dependsOn)
-manifests/lab/     ← сами программы: Deployment, Service, Namespace
+clusters/lab/      <- інструкції для Flux: яку папку застосовувати і як (interval, prune, wait, dependsOn)
+manifests/lab/     <- самі програми: Deployment, Service, Namespace
 ```
 
-Всё, что попало в `main`, Flux применяет к кластеру примерно за минуту.
-Руками `kubectl apply` не делаем.
+Усе, що потрапило в `main`, Flux застосовує до кластера приблизно за хвилину.
+Вручну `kubectl apply` не робимо.
 
-Проверить, что Flux довёз:
+Перевірити, що Flux застосував зміни:
 
 ```
 flux get sources git
 flux get kustomizations
-flux reconcile kustomization whoami --with-source   # не ждать минуту
+flux reconcile kustomization lab --with-source   # не чекати хвилину
 ```

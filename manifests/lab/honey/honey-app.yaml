@@ -1,13 +1,12 @@
-# Шаг 5–6: сервис партнёрского аккаунта "honey" — как у нас в проде.
-# Сначала пометить ноду (делает владелец кластера, не git):
+# Сервіс окремого клієнта "honey", який має працювати тільки на своєму сервері.
+# Мітку і "табличку" на сервер ставлять вручну, не через git:
 #   kubectl label node lab-worker account=honey
 #   kubectl taint node lab-worker account=honey:NoSchedule
-# Потом: kubectl apply -f account-app.yaml
 ---
 apiVersion: v1
 kind: Namespace
 metadata:
-  name: demo-honey                  # у нас: prod-analytic-honey
+  name: demo-honey
 ---
 apiVersion: apps/v1
 kind: Deployment
@@ -22,15 +21,15 @@ spec:
     metadata:
       labels: {app: honey-app}
     spec:
-      nodeSelector:                 # ЖЁСТКО: только ноды с меткой account=honey
+      nodeSelector:                 # ЖОРСТКО: тільки сервери з міткою account=honey
         account: honey
-      tolerations:                  # "пропуск" через табличку account=honey
+      tolerations:                  # "перепустка" через табличку account=honey
         - key: account
           operator: Equal
           value: honey
           effect: NoSchedule
-        # ТОЛЬКО ДЛЯ ДЕМО: через 20 с (по умолчанию 300 с) после пропажи ноды
-        # переносить копии в другое место.
+        # ЛИШЕ ДЛЯ ДЕМО: через 20 с (за замовчуванням 300 с) після зникнення сервера
+        # переносити копії в інше місце.
         - {key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute, tolerationSeconds: 20}
         - {key: node.kubernetes.io/not-ready,   operator: Exists, effect: NoExecute, tolerationSeconds: 20}
       containers:
