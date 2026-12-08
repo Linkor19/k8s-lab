@@ -1,0 +1,41 @@
+# Шаг 5–6: сервис партнёрского аккаунта "honey" — как у нас в проде.
+# Сначала пометить ноду (делает владелец кластера, не git):
+#   kubectl label node lab-worker account=honey
+#   kubectl taint node lab-worker account=honey:NoSchedule
+# Потом: kubectl apply -f account-app.yaml
+---
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo-honey                  # у нас: prod-analytic-honey
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: honey-app
+  namespace: demo-honey
+spec:
+  replicas: 2
+  selector:
+    matchLabels: {app: honey-app}
+  template:
+    metadata:
+      labels: {app: honey-app}
+    spec:
+      nodeSelector:                 # ЖЁСТКО: только ноды с меткой account=honey
+        account: honey
+      tolerations:                  # "пропуск" через табличку account=honey
+        - key: account
+          operator: Equal
+          value: honey
+          effect: NoSchedule
+        # ТОЛЬКО ДЛЯ ДЕМО: через 20 с (по умолчанию 300 с) после пропажи ноды
+        # переносить копии в другое место.
+        - {key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute, tolerationSeconds: 20}
+        - {key: node.kubernetes.io/not-ready,   operator: Exists, effect: NoExecute, tolerationSeconds: 20}
+      containers:
+        - name: whoami
+          image: traefik/whoami:v1.10
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}
+            limits:   {memory: 64Mi}

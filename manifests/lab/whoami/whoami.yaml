@@ -1,0 +1,54 @@
+# Шаг 2–3: простой веб-сервис whoami.
+# На каждый запрос он отвечает, какая копия (под) и с каким IP ответила.
+# Применить: kubectl apply -f whoami.yaml
+---
+# Namespace — "папка" внутри кластера (у вас: prod-analytic-honey и т. п.)
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: demo
+---
+# Deployment — описание программы: что запускать и сколько копий
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: whoami
+  namespace: demo
+spec:
+  replicas: 5                       # число копий
+  selector:
+    matchLabels: {app: whoami}
+  template:                         # шаблон одной копии (пода)
+    metadata:
+      labels: {app: whoami}         # метка, по которой Service найдёт копии
+    spec:
+      # ТОЛЬКО ДЛЯ ДЕМО: через 20 с (по умолчанию 300 с) после пропажи ноды
+      # переносить копии на другую ноду.
+      tolerations:
+        - {key: node.kubernetes.io/unreachable, operator: Exists, effect: NoExecute, tolerationSeconds: 20}
+        - {key: node.kubernetes.io/not-ready,   operator: Exists, effect: NoExecute, tolerationSeconds: 20}
+      containers:
+        - name: whoami
+          image: traefik/whoami:v1.10   # образ и тег (версия)
+          ports:
+            - containerPort: 80
+          resources:
+            requests: {cpu: 10m, memory: 16Mi}   # бронь места на ноде
+            limits:   {memory: 64Mi}             # больше нельзя
+          readinessProbe:           # проверка здоровья: пока не отвечает — трафик не шлём
+            httpGet: {path: /, port: 80}
+            periodSeconds: 5
+---
+# Service — постоянный адрес для всех копий сразу и раздача запросов между ними
+apiVersion: v1
+kind: Service
+metadata:
+  name: whoami
+  namespace: demo
+spec:
+  type: NodePort                    # открыть наружу через порт ноды
+  selector: {app: whoami}           # слать запросы подам с этой меткой
+  ports:
+    - port: 80
+      targetPort: 80
+      nodePort: 30080               # kind пробрасывает его на http://localhost:8080

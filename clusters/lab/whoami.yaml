@@ -1,0 +1,16 @@
+# Инструкция для Flux: "применяй папку manifests/lab/whoami".
+# В проде то же самое лежит в clusters/prod/*.yaml.
+apiVersion: kustomize.toolkit.fluxcd.io/v1
+kind: Kustomization
+metadata:
+  name: whoami
+  namespace: flux-system
+spec:
+  interval: 1m                 # как часто сверять git и кластер (в проде 3–30 мин)
+  path: ./manifests/lab/whoami # какую папку применять
+  prune: true                  # удалили файл из git — удалить и из кластера
+  wait: true                   # считать готовым, только когда поды реально поднялись
+  timeout: 2m
+  sourceRef:
+    kind: GitRepository
+    name: k8s-lab
